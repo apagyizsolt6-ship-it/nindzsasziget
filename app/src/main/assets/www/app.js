@@ -10,11 +10,12 @@ const REAL = ['Építs tornyot 10 kockából, két színnel!', 'Építs hidat, a
 
 // ---------- mentés ----------
 const KEY = 'nindzsasziget';
-const fresh = () => ({ v: 2, name: '', set: 'a i í m l o ó e t z n s k á'.split(' '), max: 10, limit: 0, sound: true, voice: true, days: {}, missions: 0, belt: 0, inv: { teal: 4, orange: 4, yellow: 4, violet: 2, green: 2, stone: 4, gold: 0 }, build: {}, stats: {}, pending: [], real: 0, level: 0 });
+const fresh = () => ({ v: 3, name: '', set: 'a i í m l o ó e t z n s k á'.split(' '), max: 10, limit: 0, sound: true, voice: true, days: {}, missions: 0, belt: 0, inv: { teal: 4, orange: 4, yellow: 4, violet: 2, green: 2, stone: 4, gold: 0 }, builds: {}, stats: {}, pending: [], real: 0, level: 0, island: 0, figs: {}, figDone: {}, el: 16, apples: 2, drg: { name: 'Dragon', xp: 0, seen: 0 }, decor: {}, skin: '', skins: [''] });
 let S = fresh();
-try { const t = localStorage.getItem(KEY); if (t) { S = Object.assign(S, JSON.parse(t)); if (S.v < 2) { S.v = 2; S.limit = 0; } } } catch (e) { /* nincs tárhely: csak erre a játékra emlékszik */ }
+try { const t = localStorage.getItem(KEY); if (t) { S = Object.assign(S, JSON.parse(t)); if (S.v < 2) S.limit = 0; if (S.v < 3) { S.v = 3; S.builds = { 0: S.build || {} }; delete S.build; S.drg.xp = S.missions * 5; S.el = 16 + Math.min(40, S.missions * 4); } } } catch (e) { /* nincs tárhely: csak erre a játékra emlékszik */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ugyanaz */ } };
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const B = () => S.builds[S.island] || (S.builds[S.island] = {});
 const today = () => { const q = dayKey(); return S.days[q] || (S.days[q] = { sec: 0, extra: 0, done: {} }); };
 
 // ---------- segédek ----------
@@ -23,7 +24,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const img = (n, w, h, st = '', cls = '') => `<img src="img/${n}.webp" alt="" width="${w}" height="${h}" class="${cls}" style="${st}">`;
 const cube = (c, s, st = '') => img('c_' + c, s, s, st);
-const ninja = (w, st = '', cls = '') => img('n_' + BELTS[S.belt][1], w, Math.round(w * 352 / 300), st, cls);
+const ninja = (w, st = '', cls = '') => img('n_' + BELTS[S.belt][1] + (S.skin ? '_' + S.skin : ''), w, Math.round(w * 352 / 300), st, cls);
 const NAME = () => S.name || 'Nindzsa';
 let timers = [];
 const later = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); return t; };
@@ -93,18 +94,20 @@ function hello() {
 }
 
 // ---------- sziget ----------
+const nextMission = () => { const a = AREAS.find(x => !today().done[x[0]]); mission((a || pickOne(AREAS))[0]); };
 function home() {
   if (left() <= 0) return sleep();
+  if (AREAS.every(a => today().done[a[0]])) { today().done = {}; today().round = (today().round || 1) + 1; }
   const d = today().done, n = AREAS.filter(a => d[a[0]]).length, next = AREAS.find(a => !d[a[0]]);
-  const over = { iras: '<span style="color:#171a45;font-size:52px;font-weight:700">a</span>', matek: '<span style="color:#fff;font-size:30px;font-weight:800">1 + 2</span>', logika: '' };
+  const over = { iras: '<span style="color:#171a45;font-size:42px;font-weight:700">a</span>', matek: '<span style="color:#fff;font-size:30px;font-weight:800">1 + 2</span>', logika: '' };
   const pic = { iras: ['scroll', '50% 30%'], matek: ['cave0', '50% 40%'], logika: ['board', '80% 45%'] };
-  const th = AREAS.map(a => `<button data-a="${a[0]}" style="display:flex;flex-direction:column;align-items:center;gap:5px"><span style="position:relative;display:block;width:100%;height:82px;border-radius:20px;overflow:hidden;box-shadow:${next === a ? '0 0 0 4px #ffc22e,' : ''}0 10px 18px -10px rgba(12,18,64,.5)">${img(pic[a[0]][0], 110, 82, `width:100%;height:82px;object-fit:cover;object-position:${pic[a[0]][1]}`)}<span class="abs" style="inset:0;display:grid;place-items:center;line-height:1">${over[a[0]]}</span>${d[a[0]] ? `<span class="abs" style="right:6px;top:6px;width:28px;height:28px;border-radius:14px;background:#1b7f3d;color:#fff;display:grid;place-items:center">${IC.check.replace('width="26" height="22"', 'width="16" height="14"')}</span>` : ''}</span><span style="font-size:17px;font-weight:700;line-height:1.2">${a[1]}${d[a[0]] ? ' kész' : ''}</span></button>`).join('');
-  screen(`${img('sea', 390, 844, '', 'bg')}${img('home', 390, 620, '', 'bg')}
+  const th = AREAS.map(a => `<button data-a="${a[0]}" style="display:flex;flex-direction:column;align-items:center;gap:5px"><span style="position:relative;display:block;width:100%;height:64px;border-radius:20px;overflow:hidden;box-shadow:${next === a ? '0 0 0 4px #ffc22e,' : ''}0 10px 18px -10px rgba(12,18,64,.5)">${img(pic[a[0]][0], 110, 64, `width:100%;height:64px;object-fit:cover;object-position:${pic[a[0]][1]}`)}<span class="abs" style="inset:0;display:grid;place-items:center;line-height:1">${over[a[0]]}</span>${d[a[0]] ? `<span class="abs" style="right:6px;top:6px;width:28px;height:28px;border-radius:14px;background:#1b7f3d;color:#fff;display:grid;place-items:center">${IC.check.replace('width="26" height="22"', 'width="16" height="14"')}</span>` : ''}</span><span style="font-size:17px;font-weight:700;line-height:1.2">${a[1]}${d[a[0]] ? ' kész' : ''}</span></button>`).join('');
+  screen(`${img(SEA(), 390, 844, 'height:844px', 'bg')}${img('home' + ISL[S.island][1], 390, 620, `top:${Math.max(-46, Math.min(0, (H - 850) * .6))}px`, 'hm abs')}
   <header class="top"><button class="chip" id="be" aria-label="${esc(NAME())} övei" style="padding:0 17px 0 7px"><span style="width:38px;height:38px;border-radius:13px;background:#cfe9ff;overflow:hidden;display:block">${ninja(48, 'margin:1px 0 0 -6px;max-width:none')}</span><h1 style="font-size:21px">${esc(NAME())}</h1></button><div style="display:flex;gap:9px">${gold('gd')}<button class="chip dark" id="p" aria-label="Szülői oldal">${IC.lock}</button></div></header>
-  <button class="lab ${next && next[0] === 'matek' ? 'now' : ''}" data-a="matek" style="left:195px;top:100px">Kockabánya</button><button class="lab ${next && next[0] === 'iras' ? 'now' : ''}" data-a="iras" style="left:86px;top:204px">Titkos tekercs</button><button class="lab ${next && next[0] === 'logika' ? 'now' : ''}" data-a="logika" style="left:304px;top:236px">Nindzsa-ösvény</button>
-  <section class="panel"><div class="row"><h2>${next ? 'Mai küldetések' : 'Mára mind kész!'}</h2><span style="font-size:17px;font-weight:700">${n} / 3 kész</span></div><div class="g3">${th}</div><button class="btn" id="go">${next ? 'Indulás ' + IC.play : 'Építek a szigetemen'}</button></section>`);
-  on('[data-a]', e => mission(e.dataset.a)); on('#go', () => next ? mission(next[0]) : builder()); on('#be', belts); on('#gd', builder); on('#p', () => gate(home));
-  speak(next ? 'A következő küldetés: ' + next[2] + '. Indulás!' : 'Mára minden küldetés kész! Építhetsz a szigeteden.');
+  <button class="lab ${next && next[0] === 'matek' ? 'now' : ''}" data-a="matek" style="left:195px;top:92px">Kockabánya</button><button class="lab ${next && next[0] === 'iras' ? 'now' : ''}" data-a="iras" style="left:86px;top:176px">Titkos tekercs</button><button class="lab ${next && next[0] === 'logika' ? 'now' : ''}" data-a="logika" style="left:304px;top:206px">Nindzsa-ösvény</button>
+  <section class="panel" style="gap:11px;padding-top:14px;padding-bottom:24px"><nav class="dock">${[['world', 'dk_world', 'Szigetek'], ['dragon', 'dr' + stage(), S.drg.name], ['figures', 'f_dino', 'Figurák'], ['builder', 'c_orange', 'Építő'], ['shop', 'd_fa', 'Díszbolt']].map(x => `<button data-go="${x[0]}"><i><img src="img/${x[1]}.webp" alt=""></i>${esc(x[2])}</button>`).join('')}</nav><div class="row"><h2 style="font-size:21px">Küldetések</h2><span style="font-size:17px;font-weight:700">${(today().round || 1) > 1 ? today().round + '. kör, ' : ''}${n} / 3 kész</span></div><div class="g3">${th}</div><button class="btn" id="go" style="height:58px">Indulás ${IC.play}</button></section>`);
+  on('[data-a]', e => mission(e.dataset.a)); on('#go', nextMission); on('[data-go]', e => ({ world, dragon, figures, builder, shop })[e.dataset.go]()); on('#be', belts); on('#gd', builder); on('#p', () => gate(home));
+  speak('A következő küldetés: ' + next[2] + '. Indulás!');
 }
 
 // ---------- feladatválasztás ----------
@@ -119,13 +122,14 @@ function choose(pool, n) {
   const a = pool.map(x => [Math.pow(Math.random(), 1 / (weight(x.key) * (x.w || 1))), x]);
   return a.sort((p, q) => q[0] - p[0]).slice(0, n).map(x => x[1]);
 }
-const record = (key, ok) => { const q = st(key); q.n++; q.t = Date.now(); if (ok) { q.ok++; q.s++; } else { q.bad++; q.s = 0; } save(); };
+const record = (key, ok) => { const q = st(key); q.n++; q.t = Date.now(); if (ok) { q.ok++; q.s++; } else { q.bad++; q.s = 0; } S.drg.xp++; save(); };
 function mathPool() {
   const p = [], m = S.max;
   for (let a = 0; a <= m; a++) for (let b = 0; a + b <= m; b++) {
     const w = a && b ? 1 : .15, c = a + b;
     p.push({ kind: 'math', key: `+${a},${b}`, t: 'add', a, b, ans: c, w }, { kind: 'math', key: `-${c},${b}`, t: 'sub', a: c, b, ans: a, w }, { kind: 'math', key: `?${a},${c}`, t: 'gap', a, b: c, ans: b, w });
   }
+  const m3 = Math.min(m, 20); for (let a = 1; a < m3; a++) for (let b = 1; a + b < m3; b++) for (let c = 1; a + b + c <= m3; c++) p.push({ kind: 'math', key: `=${a},${b},${c}`, t: 'tri', a, b, c, ans: a + b + c, w: .5 });
   return p;
 }
 const near = (ans, max) => { const s = new Set([ans]); for (let i = 1; s.size < 3; i++) shuffle([ans - i, ans + i]).forEach(x => { if (s.size < 3 && x >= 0 && x <= max) s.add(x); }); return [...s].sort((a, b) => a - b); };
@@ -144,12 +148,16 @@ function oddPool() {
   return p;
 }
 function tasks(area) {
-  if (area === 'matek') { const p = mathPool(), t = q => p.filter(x => x.t === q); return shuffle([...choose(t('add'), 2), ...choose(t('sub'), 2), ...choose(t('gap'), 1)]); }
-  if (area === 'logika') return [{ kind: 'path' }, ...choose(seqPool(), 1), ...choose(oddPool(), 1), { kind: 'path' }, ...choose(seqPool(), 1)];
+  if (area === 'matek') {
+    const p = mathPool(), t = q => p.filter(x => x.t === q), more = shuffle([() => choose(cmpPool(), 1), () => choose(nbPool(), 1), () => choose(t('gap'), 1), ...(S.max >= 10 ? [() => choose(t('tri'), 1)] : [])]);
+    return shuffle([...choose(t('add'), 1), ...choose(t('sub'), 1), ...choose(shuffle(p.filter(x => x.t !== 'tri')), 1), ...more[0](), ...more[1]()]);
+  }
+  if (area === 'logika') return shuffle([{ kind: 'path' }, ...choose(seqPool(), 1), ...pickOne([() => choose(oddPool(), 1), () => [{ kind: 'path' }]])(), { kind: 'sudoku', key: '#sudoku' }, pickOne([{ kind: 'memo', key: '#memo' }, { kind: 'memo', key: '#memo', words: 1 }, { kind: 'memo', key: '#memo', letters: 1 }])]);
   const lp = []; S.set.forEach(l => { lp.push({ kind: 'trace', key: 'l' + l, l, up: false, w: 1.6 }); lp.push({ kind: 'trace', key: 'u' + l, l, up: true, w: st('l' + l).n ? 1 : .2 }); });
-  const ws = wordsFor(S.set), wp = ws.filter(w => splitWord(w).length <= 7);
-  const a = choose(lp, wp.length ? 3 : 5), b = choose(wp.map(w => ({ kind: 'build', key: 'w' + w, word: w })), 1), c = choose(wp.filter(w => !b.length || w !== b[0].word).map(w => ({ kind: 'miss', key: 'm' + w, word: w })), 1);
-  const r = [a[0], b[0], a[1], c[0], a[2], a[3], a[4]].filter(Boolean).slice(0, 5); while (r.length && r.length < 5) r.push(pickOne(a)); return r;
+  const mx = 5 + S.island, wp = wordsFor(S.set).filter(w => splitWord(w).length <= mx), tr = choose(lp, 5), rp = readPool(), out = [tr[0]];
+  if (rp.length) out.push(...choose(rp, 1)); if (wp.length) out.push(...choose(wp.map(w => rnd(2) ? { kind: 'build', key: 'w' + w, word: w } : { kind: 'miss', key: 'm' + w, word: w }), 1));
+  const dp = dictPool(); if (dp.length) out.push(...choose(dp, 1)); if (rp.length > 3 && rnd(2)) out.push(choose(rp.filter(x => !out.some(y => y.word === x.word)), 1)[0]);
+  for (let i = 1; out.length < 5; i++) out.push(tr[i % tr.length]); return out.filter(Boolean).slice(0, 5);
 }
 
 // ---------- küldetés ----------
@@ -162,7 +170,7 @@ function mission(area) {
 }
 function run() {
   const t = M.list[M.i]; if (!t) return finish();
-  ({ trace, build: buildWord, miss, math, path: pathGame, seq, odd })[t.kind](t, ok => {
+  ({ trace, build: buildWord, miss, math, path: pathGame, seq, odd, read, pick, dict, cmp, nb, sudoku, memo })[t.kind](t, ok => {
     if (t.key) record(t.key, ok); else record('path', ok);
     M.i++; run();
   });
@@ -250,19 +258,19 @@ function miss(t, done) {
 }
 
 // ----- matek -----
-const eq = t => t.t === 'add' ? [t.a, '+', t.b, '=', '?'] : t.t === 'sub' ? [t.a, '−', t.b, '=', '?'] : [t.a, '+', '?', '=', t.b];
-const eqSay = t => t.t === 'add' ? `Mennyi ${t.a} meg ${t.b}?` : t.t === 'sub' ? `Mennyi ${t.a}, ha elveszünk belőle ${t.b} kockát?` : `${t.a} kocka már van. Mennyi kell még, hogy ${t.b} legyen?`;
+const eq = t => t.t === 'tri' ? [t.a, '+', t.b, '+', t.c, '=', '?'] : t.t === 'add' ? [t.a, '+', t.b, '=', '?'] : t.t === 'sub' ? [t.a, '−', t.b, '=', '?'] : [t.a, '+', '?', '=', t.b];
+const eqSay = t => t.t === 'tri' ? `Mennyi ${t.a} meg ${t.b} meg ${t.c}?` : t.t === 'add' ? `Mennyi ${t.a} meg ${t.b}?` : t.t === 'sub' ? `Mennyi ${t.a}, ha elveszünk belőle ${t.b} kockát?` : `${t.a} kocka már van. Mennyi kell még, hogy ${t.b} legyen?`;
 function math(t, done) {
-  const e = eq(t), tot = t.t === 'add' ? t.a + t.b : t.t === 'sub' ? t.a : t.b, cells = tot <= 10 ? 10 : 20, show = tot <= 20, big = S.max > 20 ? 58 : 74;
+  const e = eq(t), tot = t.t === 'tri' ? t.ans : t.t === 'add' ? t.a + t.b : t.t === 'sub' ? t.a : t.b, cells = tot <= 10 ? 10 : 20, show = tot <= 20, big = S.max > 20 || t.t === 'tri' ? 56 : 74;
   const cell = i => {
     const sz = cells === 10 ? 46 : 25, box = `height:${cells === 10 ? 54 : 34}px;display:grid;place-items:center;border-radius:${cells === 10 ? 14 : 9}px;`;
     if (i >= tot) return `<div style="${box}border:2px dashed rgba(255,255,255,.22)"></div>`;
     if (t.t === 'gap' && i >= t.a) return `<div class="mk" style="${box}border:3px dashed #ffd34d"></div>`;
     const off = t.t === 'sub' && i >= t.a - t.b;
-    return `<div style="${box}background:rgba(120,140,230,.22);position:relative">${cube(t.t === 'add' && i >= t.a ? 'yellow' : 'teal', sz, off ? 'opacity:.35' : '')}${off ? `<svg aria-hidden="true" class="abs" style="inset:0;width:100%;height:100%" viewBox="0 0 40 40"><path d="M9 9l22 22M31 9L9 31" stroke="#ff6b5a" stroke-width="4.5" stroke-linecap="round"/></svg>` : ''}</div>`;
+    return `<div style="${box}background:rgba(120,140,230,.22);position:relative">${cube(t.t === 'tri' && i >= t.a + t.b ? 'orange' : (t.t === 'add' || t.t === 'tri') && i >= t.a ? 'yellow' : 'teal', sz, off ? 'opacity:.35' : '')}${off ? `<svg aria-hidden="true" class="abs" style="inset:0;width:100%;height:100%" viewBox="0 0 40 40"><path d="M9 9l22 22M31 9L9 31" stroke="#ff6b5a" stroke-width="4.5" stroke-linecap="round"/></svg>` : ''}</div>`;
   };
-  const hint = t.t === 'add' ? 'Számold meg a kockákat! Hány van összesen?' : t.t === 'sub' ? 'Az áthúzottakat elvisszük. Hány kocka marad?' : 'Hány kocka kell még az üres helyekre?';
-  screen(img('cave0', 390, 844, 'height:844px', 'bg') + top(M.title, { pips: pips() }) + `<div class="abs" id="eq" style="left:0;right:0;top:112px;text-align:center;font-size:${big}px;font-weight:800;line-height:1.1;color:#fff;text-shadow:0 5px 0 rgba(8,10,40,.6)">${e.map((x, i) => x === '?' ? '<span id="an" style="display:inline-block">?</span>' : `<span style="${i === 0 ? 'color:#55e2f7' : i === 2 ? 'color:#ffd34d' : ''}">${x}</span>`).join(' ')}</div>
+  const hint = t.t === 'add' || t.t === 'tri' ? 'Számold meg a kockákat! Hány van összesen?' : t.t === 'sub' ? 'Az áthúzottakat elvisszük. Hány kocka marad?' : 'Hány kocka kell még az üres helyekre?';
+  screen(img('cave0', 390, 844, 'height:844px', 'bg') + top(M.title, { pips: pips() }) + `<div class="abs" id="eq" style="left:0;right:0;top:112px;text-align:center;font-size:${big}px;font-weight:800;line-height:1.1;color:#fff;text-shadow:0 5px 0 rgba(8,10,40,.6)">${e.map((x, i) => x === '?' ? '<span id="an" style="display:inline-block">?</span>' : `<span style="${i === 0 ? 'color:#55e2f7' : i === 2 ? 'color:#ffd34d' : i === 4 && t.t === 'tri' ? 'color:#ffa05c' : ''}">${x}</span>`).join(' ')}</div>
   ${show ? `<div class="abs" style="left:36px;right:36px;top:216px;display:grid;grid-template-columns:repeat(${cells === 10 ? 5 : 10},minmax(0,1fr));gap:${cells === 10 ? 8 : 4}px;background:rgba(11,14,48,.82);padding:14px;border-radius:26px;box-shadow:inset 0 2px 0 rgba(255,255,255,.12),0 20px 34px -12px rgba(0,0,0,.6)">${Array.from({ length: cells }, (_, i) => cell(i)).join('')}</div>` : ''}
   ${ninja(150, `position:absolute;left:10px;top:${show ? 404 : 300}px`)}<div class="say" id="sy" style="left:162px;right:18px;top:${show ? 428 : 330}px">${show ? hint : 'Számolj ügyesen, nem kell sietni!'}</div>
   <h2 class="abs" style="left:0;right:0;top:612px;text-align:center;color:#fff;text-shadow:0 2px 6px rgba(8,10,40,.8)">Melyik követ bányászod ki?</h2>${near(t.ans, S.max).map((x, i) => `<button class="rock" data-x="${x}" style="left:${8 + i * 125}px">${img('rock', 124, 124)}<span>${x}</span></button>`).join('')}`, mopt('#20264f'));
@@ -292,7 +300,7 @@ function pathGame(t, done) {
   const lv = S.level, G = level(lv), SL = 10, help = lv < 8; let prog = [], err = 0, busy = false;
   const at = (r, c) => { const p = BOARD.cells[r][c], a = BOARD.cells[r]; return { x: p[0], y: p[1], u: (a[4][0] - a[0][0]) / 4 / 1.07 }; };
   const spr = (n, r, c, id = '', ex = '') => { const p = at(r, c), s = p.u * 1.5; return `<img id="${id}" src="img/${n}.webp" alt="" style="position:absolute;width:${s}px;height:${s}px;left:0;top:0;transform:translate(${p.x - s / 2}px,${p.y - s / 2}px);z-index:${r + 1};${ex}">`; };
-  screen(img('board0', 390, 560, '', 'bg') + `<div class="abs" style="left:0;right:0;top:0;height:190px;background:linear-gradient(rgba(8,58,28,.92) 55%,rgba(8,58,28,0))"></div>` + top(M.title, { pips: pips() }) + `<div class="abs" style="left:0;top:0;width:390px;height:560px" id="bd">${[...G.traps].map(x => spr('s_trap', +x[0], +x[2])).join('')}${spr('s_chest', ...G.goal)}<div id="dots"></div>${spr('s_ninja_d', ...G.start, 'nj', 'transition:transform .34s ease-in-out;')}</div>
+  screen(img('board0', 390, 560, '', 'bg') + `<div class="abs" style="left:0;right:0;top:0;height:190px;background:linear-gradient(rgba(8,58,28,.92) 55%,rgba(8,58,28,0))"></div>` + top(M.title, { pips: pips() }) + `<div class="abs" style="left:0;top:0;width:390px;height:560px" id="bd">${[...G.traps].map(x => spr('s_trap', +x[0], +x[2])).join('')}${spr('s_chest', ...G.goal)}<div id="dots"></div>${spr('s_ninja_d' + (S.skin ? '_' + S.skin : ''), ...G.start, 'nj', 'transition:transform .34s ease-in-out;')}</div>
   <section class="panel" style="gap:12px;padding-top:18px"><div class="row"><h2 id="ti">${lv < 3 ? 'Vidd a nindzsát a kincshez!' : (lv + 1) + '. ösvény'}</h2><button class="btn w s" id="de" style="height:44px">Törlés</button></div><div id="sl" style="display:grid;grid-template-columns:repeat(${SL},minmax(0,1fr));gap:4px"></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">${['l', 'u', 'd', 'r'].map(d => `<button class="btn i dr" data-d="${d}" aria-label="${DN[d]}" style="padding:0;height:58px">${arr(d, 30)}</button>`).join('')}</div><button class="btn" id="go" style="margin-top:4px">Mehet! ${IC.play}</button></section>`, mopt('#2f8a40'));
   speak(lv < 3 ? 'Vidd a nindzsát a kincshez! Rakd sorba a nyilakat, aztán nyomd meg: Mehet!' : 'Tervezd meg az utat a kincsig!');
   const show = bi => {
@@ -300,7 +308,7 @@ function pathGame(t, done) {
     let p = G.start, h = ''; if (help) for (const d of prog) { p = [p[0] + DIRS[d][0], p[1] + DIRS[d][1]]; if (p[0] < 0 || p[1] < 0 || p[0] > 4 || p[1] > 4) break; const a = at(...p); h += `<i style="position:absolute;left:${a.x - 8}px;top:${a.y - 14}px;width:16px;height:12px;border-radius:50%;background:#ff6a1f;border:2px solid #fff;z-index:9"></i>`; }
     $('#dots').innerHTML = h; $('#go').disabled = !prog.length;
   };
-  const put = (p, d) => { const a = at(...p), s = a.u * 1.5, n = $('#nj'); n.style.width = n.style.height = s + 'px'; n.style.transform = `translate(${a.x - s / 2}px,${a.y - s / 2}px)`; n.style.zIndex = p[0] + 1; if (d) n.src = `img/s_ninja_${d}.webp`; };
+  const put = (p, d) => { const a = at(...p), s = a.u * 1.5, n = $('#nj'); n.style.width = n.style.height = s + 'px'; n.style.transform = `translate(${a.x - s / 2}px,${a.y - s / 2}px)`; n.style.zIndex = p[0] + 1; if (d) n.src = `img/s_ninja_${d}${S.skin ? '_' + S.skin : ''}.webp`; };
   on('.dr', e => { if (busy) return; if (prog.length >= SL) return bad($('#sl')); prog.push(e.dataset.d); show(); }); on('#de', () => { if (!busy) { prog.pop(); show(); } });
   on('#go', () => {
     if (busy || !prog.length) return; busy = true; let p = G.start, i = 0; $('#dots').innerHTML = '';
@@ -351,11 +359,209 @@ function missQ(t, done) {
 function finish() {
   const a = M.area, was = today().done, first = !was[a]; M = null; S.missions++; was[a] = true;
   const got = shuffle(COL).slice(0, 3); got.forEach(c => { S.inv[c]++; });
-  const all = first && AREAS.every(x => was[x[0]]); if (all) S.inv.gold++; save();
+  S.el += 8; S.apples++; const all = first && AREAS.every(x => was[x[0]]), sg = stage(), grew = sg > (S.drg.seen || 0); if (all) S.inv.gold++; S.drg.seen = sg; save();
   const next = AREAS.find(x => !was[x[0]]);
-  screen(img('reward', 390, 600, '', 'bg') + `<h1 class="abs pop" style="left:0;right:0;top:34px;text-align:center;font-size:54px;font-weight:800;line-height:1">Ügyes vagy!</h1><section class="panel"><h2 style="text-align:center">${all ? '3 új kocka és egy aranykocka!' : '3 új kockát kaptál'}</h2><div style="display:grid;grid-template-columns:repeat(${all ? 4 : 3},minmax(0,1fr));gap:12px">${[...got, ...(all ? ['gold'] : [])].map(c => `<div class="tile pop" style="height:88px">${cube(c, 70)}</div>`).join('')}</div><button class="btn" id="b">Építek belőle</button><button class="btn i" id="n">${canExam() ? 'Jöhet az övvizsga!' : next ? 'Következő küldetés' : 'Vissza a szigetre'}</button></section>`, { bg: '#e0951f', back: home });
-  snd.win(); speak(`Ügyes vagy, ${NAME()}! ${all ? 'Minden mai küldetés kész, egy aranykockát is kaptál!' : 'Három új kockát kaptál.'}`);
-  on('#b', builder); on('#n', () => canExam() ? belts() : next ? mission(next[0]) : home());
+  screen(img('reward', 390, 600, '', 'bg') + `<h1 class="abs pop" style="left:0;right:0;top:34px;text-align:center;font-size:54px;font-weight:800;line-height:1">Ügyes vagy!</h1><section class="panel"><h2 style="text-align:center">${all ? 'Ezeket kaptad, arannyal együtt!' : 'Ezeket kaptad:'}</h2><div style="display:grid;grid-template-columns:repeat(${all ? 4 : 3},minmax(0,1fr));gap:12px">${[...got, ...(all ? ['gold'] : [])].map(c => `<div class="tile pop" style="height:80px">${cube(c, 64)}</div>`).join('')}</div><div class="row" style="justify-content:center;gap:22px;font-size:20px;font-weight:800"><span style="display:flex;align-items:center;gap:5px"><img src="img/${ELP}.webp" alt="" style="width:46px;height:40px;object-fit:contain">+8 elem</span><span style="display:flex;align-items:center;gap:5px"><img src="img/w0.webp" alt="" style="width:40px;height:38px;object-fit:contain">+1 alma</span></div><button class="btn ${grew ? 'g' : ''}" id="b">${grew ? esc(S.drg.name) + (sg === 1 ? ' most kelt ki!' : ' nagyot nőtt!') : 'Figurát építek'}</button><button class="btn i" id="n">${canExam() ? 'Jöhet az övvizsga!' : next ? 'Következő küldetés' : 'Vissza a szigetre'}</button></section>`, { bg: '#e0951f', back: home });
+  snd.win(); speak(`Ügyes vagy, ${NAME()}! ${all ? 'Minden mai küldetés kész, egy aranykockát is kaptál!' : 'Kaptál kockákat, építőelemeket és egy almát.'}`);
+  on('#b', () => grew ? dragon(sg === 1 ? 'Kikeltem! Szia, én vagyok ' + S.drg.name + '!' : 'Nézd, mekkorát nőttem!') : figures()); on('#n', () => canExam() ? belts() : next ? mission(next[0]) : home());
+}
+
+// ---------- új küldetések (2. verzió) ----------
+const WEAK = ['sál'], EXTRA = { robot: 'f_robot', hajó: 'f_hajo', kacsa: 'f_kacsa', rakéta: 'f_raketa', autó: 'f_auto', vár: 'f_var', cápa: 'f_capa', sárkány: 'dr1' };
+const PICT = Object.assign({}, EXTRA); PICS.forEach((n, i) => { if (!WEAK.includes(n)) PICT[n] = 'w' + i; });
+const picWords = () => Object.keys(PICT).filter(w => splitWord(w).every(x => S.set.includes(x)));
+const pimg = (w, s) => `<img src="img/${PICT[w]}.webp" alt="" style="width:${s}px;height:${s}px;object-fit:contain">`;
+function readPool() {
+  const p = picWords(); if (p.length < 4) return [];
+  return [...p.map(w => ({ kind: 'read', key: 'r' + w, word: w })), ...p.map(w => ({ kind: 'pick', key: 'q' + w, word: w }))];
+}
+function read(t, done) {
+  const opts = shuffle([t.word, ...shuffle(picWords().filter(w => w !== t.word)).slice(0, 3)]);
+  screen(scrollBg() + top('Olvasó nindzsa', { pips: pips() }) + `<div class="abs" style="left:40px;right:40px;top:178px;text-align:center"><h2 style="font-size:21px">Melyik képhez illik?</h2><div style="font-size:${t.word.length > 7 ? 46 : 58}px;font-weight:800;line-height:1.2">${t.word}</div></div><div class="abs" style="left:46px;right:46px;top:290px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${opts.map(w => `<button class="tile op" data-x="${w}" aria-label="kép" style="height:134px">${pimg(w, 118)}</button>`).join('')}</div>${ninja(104, 'position:absolute;left:8px;top:612px')}<div class="say" id="sy" style="left:122px;right:20px;top:636px">Olvasd el, aztán koppints a képre!</div>`, mopt('#5c2413'));
+  lastSay = 'Olvasd el a szót, aztán koppints a hozzá illő képre!'; if (st(t.key).n < 1) speak(lastSay);
+  answers('.op', e => e.dataset.x === t.word, ok => { done(ok); }, e => { e.classList.add('on', 'pop'); speak(t.word); });
+}
+function pick(t, done) {
+  const L = splitWord(t.word).length, all = [...new Set([...wordsFor(S.set), ...picWords()])].filter(w => w !== t.word).sort((a, b) => Math.abs(splitWord(a).length - L) - Math.abs(splitWord(b).length - L) || Math.random() - .5), opts = shuffle([t.word, ...shuffle(all.slice(0, 8)).slice(0, 2)]);
+  screen(scrollBg() + top('Olvasó nindzsa', { pips: pips() }) + `<div class="abs" style="left:46px;right:46px;top:184px;text-align:center"><h2 style="font-size:21px">Melyik szó illik a képhez?</h2><div style="display:grid;place-items:center;margin-top:14px">${pimg(t.word, 220)}</div></div><div class="abs" style="left:24px;right:24px;top:628px;display:flex;flex-direction:column;gap:9px">${opts.map(w => `<button class="tile op" data-x="${w}" style="height:52px;font-size:27px">${w}</button>`).join('')}</div>`, mopt('#5c2413'));
+  lastSay = 'Melyik szó illik a képhez?'; speak(lastSay); answers('.op', e => e.dataset.x === t.word, done, e => { e.classList.add('on', 'pop'); speak(t.word); });
+}
+
+// ----- tollbamondás -----
+const TPL = {};
+function template(l) {
+  if (TPL[l]) return TPL[l]; const a = [];
+  letterStrokes(l, false).forEach(s => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', s.d); const n = p.getTotalLength(); for (let q = 0; q <= n; q += 7) { const z = p.getPointAtLength(q); a.push([z.x + s.dx, z.y]); } });
+  return (TPL[l] = a);
+}
+const box = a => { const x = a.map(p => p[0]), y = a.map(p => p[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; };
+/** Mennyire hasonlít a leírt betű a mintára: 0 = tökéletes, 20 felett már más. */
+function likeness(user, l) {
+  const t = template(l), a = box(user), b = box(t), uw = Math.max(a[2] - a[0], 1), uh = Math.max(a[3] - a[1], 1), tw = b[2] - b[0], th = b[3] - b[1];
+  let sx = tw / uw, sy = th / uh; if (sx > sy * 1.8) sx = sy * 1.8; if (sy > sx * 1.8) sy = sx * 1.8;
+  const cx = (a[0] + a[2]) / 2, cy = (a[1] + a[3]) / 2, dx = (b[0] + b[2]) / 2, dy = (b[1] + b[3]) / 2, u = user.map(p => [(p[0] - cx) * sx + dx, (p[1] - cy) * sy + dy]);
+  const nearest = (A, B) => A.map(p => { let m = 1e9; for (const q of B) { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < m) m = d; } return Math.sqrt(m); }).sort((x, y) => x - y);
+  const s = d => d.reduce((x, y) => x + y, 0) / d.length * .7 + d[Math.floor(d.length * .92)] * .3;
+  return (s(nearest(t, u)) + s(nearest(u, t))) / 2 * 150 / Math.max(tw, th);
+}
+function judge(user, l) {
+  const all = ABC.filter(x => x.length === 1).map(x => [likeness(user, x), x]).sort((a, b) => a[0] - b[0]), me = all.find(x => x[1] === l)[0];
+  return me < 19 && me <= all[0][0] + 3;
+}
+const dictPool = () => wordsFor(S.set).filter(w => w.length <= 3 + Math.min(2, S.island)).map(w => ({ kind: 'dict', key: 'd' + w, word: w }));
+function dict(t, done) {
+  const L = [...t.word]; let n = 0, err = 0, miss1 = 0, strokes = [], cur = null, over = false, helped = false;
+  screen(scrollBg() + top('Tollbamondás', { pips: pips() }) + `<div class="abs" style="left:50px;right:50px;top:182px"><button class="btn y" id="hr" style="height:54px;font-size:20px">${IC.spk} Hallgasd meg</button></div>
+  <div class="abs" id="bx" style="left:46px;right:46px;top:248px;display:flex;justify-content:center;gap:7px">${L.map(() => '<span class="tile q" style="width:46px;height:50px;font-size:29px"></span>').join('')}</div>
+  <svg id="sv" role="img" aria-label="Ide írd a betűt" width="314" height="262" viewBox="-20 -42 344 287" style="position:absolute;left:38px;top:308px;touch-action:none"><g stroke="#2b9fc0" stroke-width="2.6"><path d="M-14 100H318M-14 200H318"/><path d="M-14 0H318" stroke-dasharray="8 8"/></g><g id="gd" fill="none" stroke="#e3cd9d" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"></g><g id="ink" fill="none" stroke="#2b3080" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></g></svg>
+  ${ninja(92, 'position:absolute;left:8px;top:616px')}<div class="say" id="sy" style="left:112px;right:20px;top:630px">Írd le az első betűt!</div><div class="abs" style="left:20px;right:20px;bottom:24px;display:grid;grid-template-columns:1fr 1.5fr;gap:12px"><button class="btn w" id="rd">Radír</button><button class="btn g" id="ok">Kész a betű</button></div>`, mopt('#5c2413'));
+  speak('Írd le, amit hallasz: ' + t.word); const sv = $('#sv');
+  const paint = () => { $('#ink').innerHTML = strokes.map(s => `<path d="M${s.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}${s.length < 2 ? 'l1 1' : ''}"/>`).join(''); };
+  const mv = e => { if (!cur) return; e.preventDefault(); const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(sv.getScreenCTM().inverse()), l = cur[cur.length - 1]; if (!l || Math.hypot(l[0] - p.x, l[1] - p.y) > 3) { cur.push([p.x, p.y]); paint(); } };
+  sv.onpointerdown = e => { if (over) return; try { sv.setPointerCapture(e.pointerId); } catch (x) { /* nem baj */ } cur = []; strokes.push(cur); mv(e); }; sv.onpointermove = mv; sv.onpointerup = sv.onpointercancel = () => { cur = null; };
+  const clear = () => { strokes = []; paint(); };
+  on('#hr', () => speak(t.word, true)); on('#rd', clear);
+  on('#ok', b => {
+    if (over) return; const u = []; strokes.forEach(s => { for (let i = 0; i < s.length; i++) { const p = s[i], q = s[i + 1]; u.push(p); if (q) { const k1 = Math.floor(Math.hypot(q[0] - p[0], q[1] - p[1]) / 7); for (let j = 1; j < k1; j++) u.push([p[0] + (q[0] - p[0]) * j / k1, p[1] + (q[1] - p[1]) * j / k1]); } } });
+    if (u.length < 4) return bad(b);
+    if (judge(u, L[n])) {
+      const c = $('#bx').children[n]; c.className = 'tile pop'; c.textContent = L[n]; n++; miss1 = 0; $('#gd').innerHTML = ''; clear();
+      if (n === L.length) { over = true; $('#sy').textContent = 'Gyönyörűen leírtad!'; speak(t.word); return praise(() => done(!err && !helped), 1500); }
+      snd.ok(); $('#sy').textContent = 'Szuper! Jöhet a következő betű!'; return;
+    }
+    err++; miss1++; bad(sv); clear();
+    if (miss1 >= 2) { helped = true; $('#gd').innerHTML = letterStrokes(L[n], false).map(s => `<path d="${s.d}" transform="translate(${s.dx + 60} 0)"/>`).join(''); $('#sy').textContent = 'Segítek: írd át a halvány betűt!'; } else $('#sy').textContent = 'Majdnem! Hallgasd meg újra, és próbáld meg még egyszer!';
+  });
+}
+
+// ----- matek: relációk, számszomszédok -----
+function cmpPool() {
+  const p = [], m = Math.min(S.max, 30);
+  for (let a = 0; a <= m; a++) for (let b = 0; b <= m; b++) p.push({ kind: 'cmp', key: `<${a},${b}`, a, b, w: a === b ? 1.5 : Math.abs(a - b) < 4 ? 1 : .35 });
+  return p;
+}
+const nbPool = () => { const p = []; for (let a = 1; a < S.max; a++) p.push({ kind: 'nb', key: 'b' + a, a }, { kind: 'nb', key: 'be' + a, a, end: 1 }); return p; };
+const dots = n => n > 10 ? '' : `<span style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px;width:112px;min-height:44px">${Array.from({ length: n }, () => cube('teal', 20)).join('')}</span>`;
+function cmp(t, done) {
+  const ans = t.a < t.b ? '<' : t.a > t.b ? '>' : '=', card = (n, c) => `<div class="tile" style="height:128px;flex-direction:column;gap:4px;font-size:46px">${n}${dots(n)}</div>`;
+  qScreen('Melyik jel illik közéjük?', `<div style="display:grid;grid-template-columns:1fr 66px 1fr;gap:10px;align-items:center">${card(t.a)}<div class="tile q" id="qq">?</div>${card(t.b)}</div><div class="g3">${['<', '=', '>'].map(x => `<button class="tile dark op" data-x="${esc(x)}" aria-label="${{ '<': 'kisebb', '=': 'egyenlő', '>': 'nagyobb' }[x]}" style="font-size:40px">${esc(x)}</button>`).join('')}</div>`, `Melyik jel illik közéjük? ${t.a} és ${t.b}.`);
+  answers('.op', e => e.dataset.x === ans, done, e => { $('#qq').className = 'tile pop'; $('#qq').textContent = e.dataset.x; speak(`${t.a} ${{ '<': 'kisebb, mint', '=': 'egyenlő', '>': 'nagyobb, mint' }[ans]} ${t.b}.`); });
+}
+function nb(t, done) {
+  const it = t.end ? [t.a - 1, '?', t.a + 1] : t.a >= 2 ? [t.a - 2, t.a - 1, '?'] : ['?', t.a + 1, t.a + 2 > S.max ? null : t.a + 2].filter(x => x !== null);
+  qScreen('Melyik szám hiányzik?', `<div style="display:flex;gap:10px">${it.map(x => `<div class="tile ${x === '?' ? 'q' : ''}" ${x === '?' ? 'id="qq"' : ''} style="flex:1;height:84px;font-size:42px">${x}</div>`).join('')}</div><div class="g3">${near(t.a, S.max).map(x => `<button class="tile dark op" data-x="${x}">${x}</button>`).join('')}</div>`, 'Melyik szám hiányzik a sorból?');
+  answers('.op', e => +e.dataset.x === t.a, done, e => { $('#qq').className = 'tile pop'; $('#qq').textContent = t.a; });
+}
+
+// ----- mini sudoku -----
+function sudokuGen(holes) {
+  const p = shuffle([0, 1, 2, 3]), g = [[0, 1, 2, 3], [2, 3, 0, 1], [1, 0, 3, 2], [3, 2, 1, 0]].map(r => r.map(x => p[x]));
+  if (rnd(2)) [g[0], g[1]] = [g[1], g[0]]; if (rnd(2)) [g[2], g[3]] = [g[3], g[2]]; if (rnd(2)) g.forEach(r => { [r[0], r[1]] = [r[1], r[0]]; });
+  const q = g.map(r => r.slice()), can = (r, c, v) => { for (let i = 0; i < 4; i++) if ((i !== c && q[r][i] === v) || (i !== r && q[i][c] === v)) return false; const R0 = r & 2, C0 = c & 2; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) if ((R0 + i !== r || C0 + j !== c) && q[R0 + i][C0 + j] === v) return false; return true; };
+  const count = () => { for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (q[r][c] < 0) { let n = 0; for (let v = 0; v < 4; v++) if (can(r, c, v)) { q[r][c] = v; n += count(); q[r][c] = -1; if (n > 1) return n; } return n; } return 1; };
+  let left0 = holes; for (const x of shuffle([...Array(16).keys()])) { if (!left0) break; const r = x >> 2, c = x & 3, v = q[r][c]; q[r][c] = -1; if (count() === 1) left0--; else q[r][c] = v; }
+  return { g, q };
+}
+function sudoku(t, done) {
+  const { g, q } = sudokuGen(Math.min(9, 4 + Math.floor((st(t.key).ok || 0) / 2) + S.island)), C = shuffle(COL.slice(0, 5)).slice(0, 4); let sl = null, err = 0, over = false;
+  screen(img(SEA(), 390, 844, 'height:844px', 'bg') + top('Kocka-sudoku', { ink: '#171a45', pips: pips() }) + `<p class="abs" style="left:24px;right:24px;top:102px;text-align:center;font-size:19px;font-weight:700;line-height:1.25">Minden sorban és oszlopban mind a négy szín egyszer szerepel.</p><div class="abs card" id="gr" style="left:27px;width:336px;top:160px;padding:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#171a45">${q.map((r, i) => r.map((v, j) => `<button class="tile ${v < 0 ? 'q' : ''}" data-r="${i}" data-c="${j}" aria-label="${v < 0 ? 'üres mező' : COLN[C[v]]}" style="height:72px;border-radius:14px;${j === 1 ? 'margin-right:5px;' : ''}${i === 1 ? 'margin-bottom:5px;' : ''}">${v < 0 ? '' : cube(C[v], 54)}</button>`).join('')).join('')}</div>
+  <section class="panel"><h2 id="ti">Koppints egy üres mezőre!</h2><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">${C.map((c, i) => `<button class="tile cp" data-v="${i}" aria-label="${COLN[c]}" style="height:78px">${cube(c, 58)}</button>`).join('')}</div></section>`, mopt('#1fb0cc'));
+  speak('Minden sorban és oszlopban mind a négy szín egyszer szerepeljen!'); const cells = [...app.querySelectorAll('#gr button')];
+  const select = b => { cells.forEach(x => x.classList.remove('on')); sl = b; if (b) b.classList.add('on'); $('#ti').textContent = b ? 'Melyik szín kerül ide?' : 'Koppints egy üres mezőre!'; };
+  on('#gr button', b => { if (!over && q[b.dataset.r][b.dataset.c] < 0) select(b); });
+  on('.cp', b => { if (over) return; if (!sl) { const f = cells.find(x => q[x.dataset.r][x.dataset.c] < 0); return bad(f); } const r = +sl.dataset.r, c = +sl.dataset.c, v = +b.dataset.v; if (g[r][c] !== v) { err++; $('#ti').textContent = 'Nézd meg a sort és az oszlopot!'; return bad(b); } q[r][c] = v; sl.className = 'tile pop'; sl.innerHTML = cube(C[v], 54); snd.ok(); if (q.every(x => x.every(y => y >= 0))) { over = true; select(null); $('#ti').textContent = 'Kész, tökéletes!'; praise(() => done(err < 2), 1400); } else select(null); });
+}
+
+// ----- memória -----
+function memo(t, done) {
+  const pw = picWords(), L = S.set.filter(x => !BASE[x] || x === 'á'), useL = t.letters || pw.length < 6;
+  const pairs = useL && L.length >= 6 ? shuffle(L).slice(0, 6).map(l => [`<b style="font-size:38px">${l}</b>`, `<b style="font-size:38px">${l[0].toUpperCase() + l.slice(1)}</b>`]) : (pw.length >= 6 ? shuffle(pw) : Object.keys(PICT).slice(0, 6)).slice(0, 6).map(w => [pimg(w, 74), t.words ? `<b style="font-size:${w.length > 6 ? 18 : 22}px">${w}</b>` : pimg(w, 74)]);
+  const cards = shuffle(pairs.flatMap((p, i) => [[i, p[0]], [i, p[1]]])); let open = [], got = 0, err = 0, busy = false;
+  screen(img(SEA(), 390, 844, 'height:844px', 'bg') + top('Memória', { ink: '#171a45', pips: pips() }) + `<p class="abs" style="left:24px;right:24px;top:100px;text-align:center;font-size:20px;font-weight:700">${useL ? 'Keresd a kis- és nagybetűk párját!' : t.words ? 'Keresd a kép és a szó párját!' : 'Keresd az egyforma képeket!'}</p><div class="abs" style="left:22px;right:22px;top:142px;display:grid;grid-template-columns:repeat(3,1fr);gap:11px">${cards.map((c, i) => `<button class="tile mc dark" data-i="${i}" aria-label="kártya" style="height:122px">${cube('gold', 44, 'opacity:.9')}</button>`).join('')}</div>`, mopt('#1fb0cc'));
+  speak('Keresd meg a párokat!');
+  on('.mc', b => {
+    if (busy || open.includes(b) || b.dataset.k) return; b.classList.remove('dark'); b.innerHTML = cards[b.dataset.i][1]; open.push(b); if (open.length < 2) return; busy = true; const [x, y] = open;
+    if (cards[x.dataset.i][0] === cards[y.dataset.i][0]) { x.dataset.k = y.dataset.k = 1; x.classList.add('on', 'pop'); y.classList.add('on', 'pop'); snd.ok(); open = []; busy = false; if (++got === 6) { praise(() => done(err < 9), 1200); } }
+    else { err++; later(() => { [x, y].forEach(z => { z.classList.add('dark'); z.innerHTML = cube('gold', 44, 'opacity:.9'); }); open = []; busy = false; }, 900); }
+  });
+}
+
+// ---------- szigetvilág ----------
+const ISL = [['Kezdősziget', '', 'Itt laksz'], ['Vulkán-sziget', '_lava', 'Sárga öv'], ['Dzsungel', '_dzs', 'Narancs öv'], ['Jégvilág', '_jeg', 'Zöld öv'], ['Víz alatti város', '_viz', 'Kék öv']], GRD = ['', 'lava', 'dzs', 'jeg', 'viz'];
+const SEA = () => 'sea' + ISL[S.island][1], openIsl = i => S.belt >= i;
+function world() {
+  const P = [[285, 748], [298, 440], [84, 324], [300, 204], [98, 112]];
+  screen(img('world', 390, 844, 'height:844px', 'bg') + `<svg aria-hidden="true" width="390" height="844" viewBox="0 0 390 844" class="abs" style="left:0;top:0"><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13"><path d="M196 700Q250 690 268 640"/><path d="M242 545Q200 520 176 486"/><path d="M172 404Q205 390 214 362"/><path d="M214 280Q205 262 192 250"/></g></svg>` + top('Szigetvilág', { ink: '#171a45', right: gold('gd') }) + ISL.map((s, i) => `<button class="pin ${i === S.island ? 'dark' : openIsl(i) ? 'now' : ''}" data-i="${i}" style="left:${P[i][0]}px;top:${P[i][1]}px">${openIsl(i) ? '' : IC.lock}<span><strong>${s[0]}</strong>${i === S.island ? 'Itt vagy most' : openIsl(i) ? 'Koppints, és indulj!' : s[2] + ' kell'}</span></button>`).join('') + [[130, 740], [323, 566], [110, 422], [274, 301], [140, 197]].map((p, i) => `<button class="abs isl" data-i="${i}" aria-label="${ISL[i][0]}" style="left:${p[0] - 62}px;top:${p[1] - 52}px;width:124px;height:104px;border-radius:50%"></button>`).join(''), { back: home, bg: '#12b0cc' });
+  speak('Melyik szigetre menjünk?');
+  on('.pin,.isl', e => { const i = +e.dataset.i; if (!openIsl(i)) { bad(app.querySelector(`.pin[data-i="${i}"]`)); return speak(`Ehhez a szigethez a következő kell: ${ISL[i][2]}.`); } S.island = i; save(); snd.win(); home(); });
+}
+
+// ---------- Dragon ----------
+const STG = [['Tojás', 0], ['Kicsi', 10], ['Nagyobb', 80], ['Nagy', 250]], stage = () => STG.reduce((r, s, i) => S.drg.xp >= s[1] ? i : r, 0);
+const DSZ = [[150, 158, 232], [214, 204, 190], [262, 251, 150], [320, 284, 122]], esz = () => esc(S.drg.name);
+function dragon(msg) {
+  const g = stage(), n = STG[g + 1], z = DSZ[g], a = STG[g][1], pr = n ? (S.drg.xp - a) / (n[1] - a) * 100 : 100;
+  screen(img('nest0', 390, 540, '', 'bg') + top(esz(), { ink: '#171a45' }) + `<button id="dr" aria-label="${esz()}" class="abs" style="left:${(390 - z[0]) / 2}px;top:${z[2]}px;width:${z[0]}px;height:${z[1]}px"><img src="img/dr${g}.webp" alt="" style="width:100%;height:100%;object-fit:contain"></button><div class="say" id="sy" style="left:26px;right:26px;top:98px;text-align:center;border-radius:22px;padding:9px 14px">${msg || (g ? 'Szia, ' + esc(NAME()) + '! De jó, hogy itt vagy!' : 'Kopp-kopp… Mintha mozogna valami!')}</div>
+  <section class="panel" style="gap:12px"><div><div class="row"><h2>${n ? (g ? 'Növekszik!' : 'Mindjárt kikel!') : 'Már óriási!'}</h2><span style="font-size:17px;font-weight:700">${n ? `még ${n[1] - S.drg.xp} feladat` : 'legnagyobb'}</span></div><div style="height:18px;border-radius:9px;background:#eadcb8;margin-top:8px;overflow:hidden"><div style="width:${Math.max(4, pr)}%;height:100%;border-radius:9px;background:linear-gradient(#4fd16f,#1b8a43)"></div></div></div>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px">${STG.map((s, i) => `<div class="tile ${i === g ? 'on' : ''}" style="height:88px;flex-direction:column;font-size:15px;font-weight:700;gap:2px"><img src="img/dr${i}.webp" alt="" style="width:62px;height:58px;object-fit:contain;${i > g ? 'filter:brightness(0) opacity(.2)' : ''}">${s[0]}</div>`).join('')}</div><button class="btn g" id="fe" ${S.apples ? '' : 'disabled'}><img src="img/w0.webp" alt="" style="width:40px;height:38px;object-fit:contain"> ${g ? 'Megetetem' : 'Melengetem egy almával'} (${S.apples})</button></section>`, { back: home, bg: '#4aae3f' });
+  const T = ['Vrrr! Ez csikiz!', 'Építünk valamit együtt?', 'Nézd, milyen nagyot ugrok!', 'Te vagy a legjobb nindzsa!', 'Szeretem az almát!', 'Mutass egy új betűt!'], say1 = x => { $('#sy').textContent = x; speak(x); };
+  lastSay = $('#sy').textContent; if (g) speak(lastSay);
+  on('#dr', e => { e.classList.remove('jmp'); void e.offsetWidth; e.classList.add('jmp'); snd.ok(); say1(g ? pickOne(T) : 'Hoppá, megmozdult a tojás!'); });
+  on('#fe', () => { if (!S.apples) return; S.apples--; S.drg.xp += 3; save(); snd.win(); const h = stage(); dragon(h > g ? (h === 1 ? 'Kikeltem! Szia, én vagyok ' + S.drg.name + '!' : 'Nézd, mekkorát nőttem!') : 'Nyam-nyam, köszönöm!'); $('#dr').classList.add('jmp'); });
+}
+
+// ---------- figurák ----------
+const FN = Object.keys(FIGS), STAR = n => `<span role="img" aria-label="Nehézség: ${n} csillag" style="display:flex">${[0, 1, 2].map(i => `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.4 4.8 1.7 7.1L12 17.6 5.700 21.500l1.700-7.100L2 9.600 9 9z" fill="${i < n ? '#f5a800' : '#e4dcc6'}"/></svg>`).join('')}</span>`;
+const elChip = () => `<div class="chip" role="img" aria-label="${S.el} építőelem" style="padding:0 13px 0 7px;color:#171a45"><img src="img/p_b2300.webp" alt="" style="width:36px;height:31px;object-fit:contain">${S.el}</div>`.replace('p_b2300', ELP);
+const ELP = 'p_' + FIGS.auto.st[3].k;
+function figures() {
+  screen(`<div class="hero" style="height:230px;background:linear-gradient(#2a86d8,#1b62b4)"></div>${top('Figurák', { right: elChip() })}<main class="scroll" style="top:98px;gap:14px"><p style="text-align:center;color:#fff;font-size:20px;font-weight:700">Mit építsünk ma?</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${FN.map(n => { const f = FIGS[n], k1 = S.figs[n] || 0, d = S.figDone[n]; return `<button class="tile fg" data-n="${n}" style="position:relative;height:auto;display:block;padding:8px 10px 10px;font-size:19px"><img src="img/f_${n}.webp" alt="" style="width:100%;height:124px;object-fit:contain;${d || k1 ? '' : 'opacity:.92'}"><span class="row" style="margin-top:4px">${f.t}${STAR(f.s)}</span>${d ? `<span class="abs" style="right:8px;top:8px;width:32px;height:32px;border-radius:16px;background:#1b7f3d;color:#fff;display:grid;place-items:center">${IC.check.replace('width="26" height="22"', 'width="18" height="15"')}</span>` : k1 ? '<span class="abs" style="right:8px;top:8px;background:#ffc22e;border-radius:12px;padding:3px 10px;font-size:14px;font-weight:700">épül</span>' : ''}</button>`; }).join('')}</div></main>`, { back: home, bg: '#fffaf0' });
+  speak('Mit építsünk ma?'); on('.fg', e => { const n = e.dataset.n; if ((S.figs[n] || 0) >= FIGS[n].st.length) S.figs[n] = 0; figure(n); });
+}
+function figure(n) {
+  const f = FIGS[n], K = f.st.length, k0 = S.figs[n] || 0, s = f.st[k0];
+  if (!s) return figReady(n);
+  const keys = [...new Set(f.st.map(x => x.k))].filter(x => x !== s.k), opt4 = shuffle([s.k, ...shuffle(keys).slice(0, 3)]), nm = x => f.st.find(y => y.k === x).n, cx = s.b[0] + s.b[2] / 2, cy = s.b[1] + s.b[3] / 2;
+  screen(`<div class="abs" style="inset:0;background:radial-gradient(circle at 50% 30%,#46c0ea,#1a7fc4 75%)"></div>${top(f.t, { right: elChip(), pips: `<div style="font-size:15px;font-weight:700;margin-top:4px;text-align:center">${k0 + 1}. elem a ${K}-ből</div>`.replace(/a (\d+)-ből/, (_, x) => `/ ${x}`).replace('. elem /', ' /') })}
+  <div class="abs" id="ar" style="left:20px;top:112px;width:350px;height:320px"><img src="img/fg/${n}_${k0}.webp" alt="" class="abs" style="left:0;top:0;width:350px;height:320px"><img src="img/fg/${n}_${k0 + 1}.webp" alt="" class="abs gh" id="gh" style="left:0;top:0;width:350px;height:320px"><svg aria-hidden="true" class="abs" id="ol" style="left:0;top:0;overflow:visible" width="350" height="320" viewBox="0 0 350 320"><path d="${s.d}" fill="rgba(255,226,92,.28)" stroke="#7a4b00" stroke-width="6" stroke-linejoin="round"/><path d="${s.d}" fill="none" stroke="#ffe14d" stroke-width="3.4" stroke-linejoin="round"/><g class="pt" transform="translate(${cx} ${Math.max(30, s.b[1] - 6)})"><path d="M-9-34H9V-16H18L0 2-18-16H-9z" fill="#ff5a1f" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></g></svg></div>
+  <div class="abs" style="right:18px;top:${H - 370}px;width:74px;height:70px;z-index:1;background:#fff;border-radius:20px;box-shadow:0 12px 26px -10px rgba(12,18,64,.45);display:grid;place-items:center"><img src="img/f_${n}.webp" alt="Ilyen lesz" style="width:62px;height:58px;object-fit:contain"></div>
+  <section class="panel" style="min-height:286px"><div style="display:grid;grid-template-columns:repeat(${K},1fr);gap:4px">${f.st.map((_, i) => `<span style="height:9px;border-radius:5px;background:${i < k0 ? '#1b7f3d' : i === k0 ? '#ff7a22' : '#eadcb8'}"></span>`).join('')}</div><h2 id="ti">Húzd a helyére: ${s.n}!</h2><div id="tr" style="display:grid;grid-template-columns:repeat(${opt4.length},minmax(0,1fr));gap:10px;touch-action:none">${opt4.map(x => `<button class="tile pc" data-k="${x}" aria-label="${nm(x)}" style="height:92px;touch-action:none"><img src="img/p_${x}.webp" alt="" style="width:76px;height:66px;object-fit:contain"></button>`).join('')}</div><p style="font-size:16px;font-weight:600;text-align:center;line-height:1.25">A sárga keret mutatja, hová kerül.</p></section>`, { back: figures, bg: '#1a7fc4' });
+  speak(`Most ez jön: ${s.n}. A sárga keret mutatja a helyét.`); if (k0 + 2 <= K) new Image().src = `img/fg/${n}_${k0 + 2}.webp`;
+  let busy = false;
+  const put = () => { busy = true; S.el--; S.figs[n] = k0 + 1; save(); $('#ol').style.display = 'none'; const g = $('#gh'); g.classList.remove('gh'); g.style.opacity = 1; snd.ok(); later(() => figure(n), 420); };
+  const none = () => { screen(`${img('table', 390, 560, '', 'bg')}${top('Figurák', { ink: '#171a45' })}<section class="panel"><h2>Elfogytak az elemek!</h2><p style="font-size:19px;font-weight:600;line-height:1.3">Minden küldetésért 8 új elemet kapsz. A figurád megvár!</p><button class="btn" id="g">Küldetésre megyek ${IC.play}</button></section>`, { back: figures, bg: '#c9742f' }); speak('Elfogytak az elemek. Minden küldetésért nyolc új elemet kapsz.'); on('#g', nextMission); };
+  app.querySelectorAll('.pc').forEach(b => {
+    b.onpointerdown = e => {
+      if (busy) return; e.preventDefault(); if (S.el < 1) return none(); const x0 = e.clientX, y0 = e.clientY, im = b.firstChild, r = im.getBoundingClientRect(), a = $('#ar').getBoundingClientRect(); let mvd = 0, gone = false;
+      const c = im.cloneNode(); c.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;object-fit:contain;z-index:99;pointer-events:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.35))`; document.body.append(c); im.style.opacity = .25;
+      const mv = q => { if (q.pointerId !== e.pointerId) return; mvd = Math.max(mvd, Math.hypot(q.clientX - x0, q.clientY - y0)); c.style.transform = `translate(${q.clientX - x0}px,${q.clientY - y0 - Math.min(30, mvd)}px) scale(1.25)`; };
+      const end = q => {
+        if (q.pointerId !== e.pointerId || gone) return; gone = true; removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+        const px = (q.clientX - a.left) / k, py = (q.clientY - a.top) / k - 24, tap = mvd < 12 && q.type === 'pointerup', M0 = 40, hit = tap || (px > s.b[0] - M0 && px < s.b[0] + s.b[2] + M0 && py > s.b[1] - M0 && py < s.b[1] + s.b[3] + M0), right = b.dataset.k === s.k, off = () => { c.remove(); im.style.opacity = 1; };
+        if (q.type === 'pointercancel' || !document.contains(b)) return off();
+        if (hit && right) { busy = true; const tx = a.left + cx * k - r.left - r.width / 2, ty = a.top + cy * k - r.top - r.height / 2; c.style.transition = 'transform .22s ease-in'; c.style.transform = `translate(${tx}px,${ty}px) scale(.9)`; return void setTimeout(() => { c.remove(); if (document.contains(b)) put(); }, 230); }
+        off(); if (hit) { bad(b); $('#ti').textContent = 'Nem ez az! Nézd a színét és a méretét!'; speak('Nem ez az! Nézd a színét és a méretét!'); } else if (right) { snd.no(); $('#ti').textContent = 'Jó elem! Vidd a sárga keretbe!'; speak('Ez a jó elem! Vidd a sárga keretbe!'); }
+      };
+      addEventListener('pointermove', mv); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    };
+    b.onkeydown = e => { if (e.key !== 'Enter' && e.key !== ' ' || busy) return; if (S.el < 1) return none(); if (b.dataset.k === s.k) put(); else bad(b); };
+  });
+}
+function figReady(n) {
+  const first = !S.figDone[n]; if (first) { S.figDone[n] = 1; S.inv.gold++; save(); }
+  screen(`<div class="abs" style="inset:0;background:radial-gradient(circle at 50% 38%,#fff3b8,#ffb52e 62%,#f0851a)"></div><h1 class="abs pop" style="left:16px;right:16px;top:58px;text-align:center;font-size:44px;font-weight:800;line-height:1.05">Kész a figura!</h1><img src="img/f_${n}.webp" alt="${FIGS[n].t}" class="abs hop" style="left:25px;top:150px;width:340px;height:310px;object-fit:contain"><section class="panel" style="min-height:0"><h2 style="text-align:center">${FIGS[n].t}${first ? ': kaptál egy aranykockát!' : ''}</h2>${first ? `<div style="display:grid;place-items:center">${cube('gold', 66)}</div>` : ''}<button class="btn" id="o">Jöhet a következő!</button></section>`, { back: figures, bg: '#f0851a' });
+  snd.win(); speak(`Kész! Megépítetted: ${FIGS[n].t}. ${first ? 'Kaptál egy aranykockát!' : ''}`); on('#o', figures);
+}
+
+// ---------- díszbolt ----------
+const DEC = [['fa', 'Virágzó fa', 3], ['fenyo', 'Fenyő', 3], ['lampas', 'Lámpás', 2], ['zaszlo', 'Zászló', 2], ['virag', 'Virágok', 1], ['hid', 'Híd', 3], ['kut', 'Kút', 4], ['hoember', 'Hóember', 4], ['kristaly', 'Kristály', 5], ['dojo', 'Nindzsaház', 6]], SKN = [['', 'Kék', 0], ['tuz', 'Tűz', 6], ['dzs', 'Dzsungel', 6], ['ej', 'Éjszaka', 8]];
+function shop() {
+  const y = $('.scroll') ? $('.scroll').scrollTop : 0, price = p => `<span style="height:36px;padding:0 13px 0 7px;border-radius:14px;background:${S.inv.gold >= p ? 'linear-gradient(#ffd24d,#f7b81c)' : '#e9e3d2'};display:flex;align-items:center;gap:3px;font-size:19px;font-weight:800">${cube('gold', 27)}${p}</span>`;
+  screen(`<div class="hero" style="height:230px;background:linear-gradient(#7a4fd6,#5733ab)"></div>${top('Díszbolt', { right: gold('gd') })}<main class="scroll" style="top:98px"><h2 style="color:#fff">A szigetre</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">${DEC.map(d => `<button class="tile dc" data-d="${d[0]}" aria-label="${d[1]}, ${d[2]} aranykocka" style="position:relative;height:auto;flex-direction:column;padding:4px 6px 11px;font-size:17px;font-weight:700;gap:4px"><img src="img/d_${d[0]}.webp" alt="" style="width:110px;height:94px;object-fit:contain;margin-top:6px">${d[1]}${price(d[2])}${S.decor[d[0]] ? `<span class="abs" style="right:8px;top:8px;background:#1b7f3d;color:#fff;border-radius:12px;padding:4px 9px;font-size:15px">${S.decor[d[0]]} db</span>` : ''}</button>`).join('')}</div><h2 style="margin-top:8px">Nindzsaruhák</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">${SKN.map(s => { const has = !s[0] || S.skins.includes(s[0]); return `<button class="tile sk ${S.skin === s[0] ? 'on' : ''}" data-s="${s[0]}" aria-label="${s[1]} ruha" style="height:auto;flex-direction:column;padding:8px 6px 11px;font-size:17px;font-weight:700;gap:4px"><img src="img/n_${BELTS[S.belt][1]}${s[0] ? '_' + s[0] : ''}.webp" alt="" style="width:92px;height:108px;object-fit:contain">${s[1]}${has ? `<span style="height:36px;display:flex;align-items:center;color:#1b7f3d">${S.skin === s[0] ? 'Ez van rajta' : 'Felveszem'}</span>` : price(s[2])}</button>`; }).join('')}</div></main>`, { back: home, bg: '#fffaf0' });
+  $('.scroll').scrollTop = y; lastSay = 'Mit vegyünk az aranykockákból?'; if (!y) speak(lastSay);
+  const pay = (p, e) => { if (S.inv.gold < p) { bad(e); speak('Ehhez még gyűjtened kell aranykockát!'); return false; } S.inv.gold -= p; snd.win(); return true; };
+  on('.dc', e => { const d = DEC.find(x => x[0] === e.dataset.d); if (pay(d[2], e)) { S.decor[d[0]] = (S.decor[d[0]] || 0) + 1; save(); shop(); speak(`Megvetted: ${d[1]}. A szigetépítőben leteheted!`); } });
+  on('.sk', e => { const s = SKN.find(x => x[0] === e.dataset.s); if (!s[0] || S.skins.includes(s[0])) S.skin = s[0]; else if (pay(s[2], e)) { S.skins.push(s[0]); S.skin = s[0]; } else return; save(); shop(); });
 }
 
 // ---------- szigetépítő ----------
@@ -363,20 +569,25 @@ const N = 8, U = 30; let rot = 0, sel = 'orange', undo = [], erase = false; cons
 function builder() {
   if (left() <= 0) return sleep();
   undo = []; erase = false;
-  screen(img('sea', 390, 844, '', 'bg') + top('Szigetépítő', { ink: '#171a45', right: gold('gd') }) + `<canvas id="cv" class="abs" role="img" aria-label="A saját szigeted" style="left:0;top:86px;width:390px;height:420px;touch-action:none"></canvas>
-  <div class="abs row" style="left:18px;right:18px;bottom:298px;z-index:1"><button class="btn w s" id="un">Visszavonás</button><button class="btn w s" id="er">Bontás</button><button class="btn w s" id="ro">Forgatás</button></div><section class="panel" style="gap:12px"><div class="row"><h2>Válassz kockát!</h2><button class="btn y s" id="rl">Igazi küldetés</button></div><div id="pl" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px"></div></section>`, { back: home });
+  screen(img(SEA(), 390, 844, 'height:844px', 'bg') + top('Szigetépítő', { ink: '#171a45', right: gold('gd') }) + `<canvas id="cv" class="abs" role="img" aria-label="A saját szigeted" style="left:0;top:86px;width:390px;height:420px;touch-action:none"></canvas>
+  <div class="abs row" style="left:18px;right:18px;bottom:298px;z-index:1"><button class="btn w s" id="un">Visszavonás</button><button class="btn w s" id="er">Bontás</button><button class="btn w s" id="ro">Forgatás</button></div><section class="panel" style="gap:12px"><div class="row" style="gap:7px"><button class="btn y s" id="t0">Kockák</button><button class="btn w s" id="t1">Díszek</button><button class="btn i s" id="rl" style="font-size:16px;padding:0 12px">Igazi küldetés</button></div><div id="pl" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px"></div></section>`, { back: home });
   const cv = $('#cv'), dpr = Math.min(3, (window.devicePixelRatio || 1) * k), g = cv.getContext('2d'); cv.width = 390 * dpr; cv.height = 420 * dpr;
   const O = [195, 236], P = (x, y, z) => [O[0] + (x - z) * .7071 * U, O[1] + (x + z) * .3674 * U - y * .8544 * U];
-  const R = (x, z) => { for (let i = 0; i < rot; i++) [x, z] = [z, N - 1 - x]; return [x, z]; }, cell = (x, z) => S.build[R(x, z).join()] || [];
+  const R = (x, z) => { for (let i = 0; i < rot; i++) [x, z] = [z, N - 1 - x]; return [x, z]; }, cell = (x, z) => B()[R(x, z).join()] || [];
   const paint = () => {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, 390, 420); const s = 1.84 * U, c0 = (N - 1) / 2;
     for (let q = 0; q <= 2 * (N - 1); q++) for (let x = Math.max(0, q - N + 1); x <= Math.min(N - 1, q); x++) {
       const z = q - x, col = cell(x, z), put = (n, y) => { const p = P(x - c0, y, z - c0); if (IMG[n]) g.drawImage(IMG[n], p[0] - s / 2, p[1] - s / 2, s, s); };
-      if (x === N - 1 || z === N - 1) put('dirt', -1); put((x + z) % 2 ? 'grass' : 'grass2', 0); col.forEach((c, y) => put(c, y + 1));
+      const G0 = GRD[S.island]; if (x === N - 1 || z === N - 1) put(G0 ? G0 + '_d' : 'dirt', -1); put(G0 ? G0 + ((x + z) % 2 ? '_g' : '_g2') : (x + z) % 2 ? 'grass' : 'grass2', 0);
+      col.forEach((c, y) => { if (c[0] !== '@') return put(c, y + 1); const p = P(x - c0, y + 2, z - c0), m = IMG[c]; if (m) g.drawImage(m, p[0] - s, p[1] - s, s * 2, s * 2); });
     }
   };
+  let tab = 0; const stock = c => c[0] === '@' ? S.decor[c.slice(1)] || 0 : S.inv[c], addTo = (c, d) => { if (c[0] === '@') S.decor[c.slice(1)] = stock(c) + d; else S.inv[c] += d; };
   const pal = () => {
-    $('#pl').innerHTML = [...COL, 'gold'].map(c => `<button class="tile ${c === sel && !erase ? 'on' : ''}" data-c="${c}" aria-label="${COLN[c]}: ${S.inv[c]} kocka" style="font-size:21px;gap:3px;${S.inv[c] ? '' : 'opacity:.45'}">${cube(c, 44)}${S.inv[c]}</button>`).join(''); $('#gd').lastChild.textContent = S.inv.gold; $('#un').disabled = !undo.length; $('#er').classList.toggle('y', erase); $('#er').classList.toggle('w', !erase);
+    const D = DEC.filter(d => S.decor[d[0]]).map(d => '@' + d[0]); $('#t0').classList.toggle('y', !tab); $('#t0').classList.toggle('w', !!tab); $('#t1').classList.toggle('y', !!tab); $('#t1').classList.toggle('w', !tab);
+    $('#pl').innerHTML = tab ? (D.length ? D.map(c => `<button class="tile ${c === sel && !erase ? 'on' : ''}" data-c="${c}" aria-label="${DEC.find(d => '@' + d[0] === c)[1]}: ${stock(c)} db" style="font-size:19px;gap:0;flex:none;width:80px;overflow:hidden"><img src="img/d_${c.slice(1)}.webp" alt="" style="width:48px;height:54px;object-fit:contain">${stock(c)}</button>`).join('') : '<p style="font-size:18px;font-weight:600;line-height:1.3;padding:8px 0">Itt lesznek a díszeid. A díszboltban aranykockáért vehetsz fát, lámpást és hidat!</p>') : [...COL, 'gold'].map(c => `<button class="tile ${c === sel && !erase ? 'on' : ''}" data-c="${c}" aria-label="${COLN[c]}: ${S.inv[c]} kocka" style="font-size:21px;gap:3px;${S.inv[c] ? '' : 'opacity:.45'}">${cube(c, 44)}${S.inv[c]}</button>`).join('');
+    $('#pl').style.cssText = tab ? 'display:flex;gap:9px;overflow-x:auto;min-height:141px;align-items:flex-start;padding:4px;touch-action:pan-x' : 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;min-height:141px';
+    $('#gd').lastChild.textContent = S.inv.gold; $('#un').disabled = !undo.length; $('#er').classList.toggle('y', erase); $('#er').classList.toggle('w', !erase);
     on('#pl button', e => { sel = e.dataset.c; erase = false; pal(); });
   };
   const hit = (px, py) => {
@@ -388,14 +599,14 @@ function builder() {
     return null;
   };
   cv.onclick = e => {
-    const r = cv.getBoundingClientRect(), c = hit((e.clientX - r.left) / r.width * 390, (e.clientY - r.top) / r.height * 420); if (!c) return; const a = S.build[c] || (S.build[c] = []);
-    if (erase) { if (!a.length) return snd.no(); const q = a.pop(); S.inv[q]++; undo.push([c, q, -1]); } else { if (!S.inv[sel]) { snd.no(); return speak('Ebből a színből elfogyott. Teljesíts egy küldetést!'); } if (a.length >= 8) return snd.no(); a.push(sel); S.inv[sel]--; undo.push([c, sel, 1]); }
-    if (!a.length) delete S.build[c]; snd.tap(); save(); paint(); pal();
+    const r = cv.getBoundingClientRect(), c = hit((e.clientX - r.left) / r.width * 390, (e.clientY - r.top) / r.height * 420); if (!c) return; const a = B()[c] || (B()[c] = []);
+    if (erase) { if (!a.length) return snd.no(); const q = a.pop(); addTo(q, 1); undo.push([c, q, -1]); } else { if (a.length && a[a.length - 1][0] === '@') { snd.no(); return speak('Díszre nem lehet építeni.'); } if (!stock(sel)) { snd.no(); return speak(sel[0] === '@' ? 'Ebből a díszből elfogyott.' : 'Ebből a színből elfogyott. Teljesíts egy küldetést!'); } if (a.length >= 8) return snd.no(); a.push(sel); addTo(sel, -1); undo.push([c, sel, 1]); }
+    if (!a.length) delete B()[c]; snd.tap(); save(); paint(); pal();
   };
-  on('#un', () => { const u = undo.pop(); if (!u) return; const a = S.build[u[0]] || (S.build[u[0]] = []); if (u[2] > 0) { a.pop(); S.inv[u[1]]++; } else { a.push(u[1]); S.inv[u[1]]--; } if (!a.length) delete S.build[u[0]]; save(); paint(); pal(); });
-  on('#er', () => { erase = !erase; pal(); }); on('#ro', () => { rot = (rot + 1) % 4; paint(); }); on('#rl', real); on('#gd', () => {});
-  pal(); paint(); const names = [...COL, 'gold', 'grass', 'grass2', 'dirt']; let n = 0;
-  names.forEach(c => { if (IMG[c]) return; const m = new Image(); m.onload = () => { IMG[c] = m; if (++n && $('#cv') === cv) paint(); }; m.src = `img/i_${c}.webp`; });
+  on('#un', () => { const u = undo.pop(); if (!u) return; const a = B()[u[0]] || (B()[u[0]] = []); if (u[2] > 0) { a.pop(); addTo(u[1], 1); } else { a.push(u[1]); addTo(u[1], -1); } if (!a.length) delete B()[u[0]]; save(); paint(); pal(); });
+  on('#er', () => { erase = !erase; pal(); }); on('#ro', () => { rot = (rot + 1) % 4; paint(); }); on('#rl', real); on('#t0', () => { tab = 0; if (sel[0] === '@') sel = 'orange'; pal(); }); on('#t1', () => { tab = 1; const d = DEC.find(x => S.decor[x[0]]); if (d) { sel = '@' + d[0]; erase = false; } pal(); }); on('#gd', () => {});
+  pal(); paint(); if (sel[0] === '@') sel = 'orange'; pal(); const G1 = GRD[S.island], names = [...COL, 'gold', ...(G1 ? [G1 + '_g', G1 + '_g2', G1 + '_d'] : ['grass', 'grass2', 'dirt']), ...DEC.map(d => '@' + d[0])]; let n = 0;
+  names.forEach(c => { if (IMG[c]) return; const m = new Image(); m.onload = () => { IMG[c] = m; if (++n && $('#cv') === cv) paint(); }; m.src = c[0] === '@' ? `img/o_${c.slice(1)}.webp` : `img/i_${c}.webp`; });
   speak('Válassz egy kockát, és koppints a szigetre!');
 }
 
@@ -418,14 +629,14 @@ function belts() {
   speak(ex ? `Jöhet a vizsga! Ha sikerül, tiéd a következő öv: ${BELTS[S.belt + 1][0]}.` : `${BELTS[S.belt][0]} öved van.`); on('#e', exam);
 }
 function exam() {
-  const p = mathPool(), w = wordsFor(S.set).filter(x => splitWord(x).length <= 7), l = [...choose(p, 2).map(x => ({ f: mathQ, t: x })), ...choose(seqPool(), 1).map(x => ({ f: seq, t: x })), ...choose(oddPool(), 1).map(x => ({ f: odd, t: x })), ...choose(w.map(x => ({ key: 'm' + x, word: x })), 1).map(x => ({ f: missQ, t: x }))];
+  const p = mathPool(), w = wordsFor(S.set).filter(x => splitWord(x).length <= 7), l = [...choose(cmpPool(), 1).map(x => ({ f: cmp, t: x })), ...choose(p, 2).map(x => ({ f: mathQ, t: x })), ...choose(seqPool(), 1).map(x => ({ f: seq, t: x })), ...choose(oddPool(), 1).map(x => ({ f: odd, t: x })), ...choose(w.map(x => ({ key: 'm' + x, word: x })), 1).map(x => ({ f: missQ, t: x }))];
   M = { exam: true, title: 'Mestervizsga', list: shuffle(l), i: 0 };
   const go = () => { const q = M.list[M.i]; if (!q) return passed(); q.f(q.t, ok => { record(q.t.key, ok); M.i++; go(); }); }; go();
 }
 function passed() {
   M = null; S.belt++; S.inv.gold += 2; save(); const b = BELTS[S.belt];
-  screen(`<div class="abs" style="inset:0;background:radial-gradient(circle at 50% 38%,#ffe08a,#ff9a2b 62%,#e8641a)"></div><h1 class="abs pop" style="left:20px;right:20px;top:64px;text-align:center;font-size:48px;font-weight:800;line-height:1.05">Tiéd ${/^[aáeéiíoóöőuúüű]/i.test(b[0]) ? 'az' : 'a'}<br>${b[0].toLowerCase()} öv!</h1>${ninja(270, 'position:absolute;left:62px;top:205px', 'hop')}<section class="panel"><div class="row" style="justify-content:center">${cube('gold', 56)}${cube('gold', 56)}<h2>2 aranykocka</h2></div><button class="btn" id="o">Hurrá!</button></section>`, { bg: '#e8641a', back: home });
-  snd.win(); speak(`Gratulálok, ${NAME()}! Megvan a következő öved: ${b[0]}.`); on('#o', belts);
+  screen(`<div class="abs" style="inset:0;background:radial-gradient(circle at 50% 38%,#ffe08a,#ff9a2b 62%,#e8641a)"></div><h1 class="abs pop" style="left:20px;right:20px;top:64px;text-align:center;font-size:48px;font-weight:800;line-height:1.05">Tiéd ${/^[aáeéiíoóöőuúüű]/i.test(b[0]) ? 'az' : 'a'}<br>${b[0].toLowerCase()} öv!</h1>${ninja(270, 'position:absolute;left:62px;top:205px', 'hop')}<section class="panel"><div class="row" style="justify-content:center">${cube('gold', 56)}${cube('gold', 56)}<h2>2 aranykocka</h2></div>${ISL[S.belt] ? `<p style="text-align:center;font-size:20px;font-weight:700">Új sziget nyílt: ${ISL[S.belt][0]}!</p>` : ''}<button class="btn" id="o">${ISL[S.belt] ? 'Megnézem!' : 'Hurrá!'}</button></section>`, { bg: '#e8641a', back: home });
+  snd.win(); speak(`Gratulálok, ${NAME()}! Megvan a következő öved: ${b[0]}. ${ISL[S.belt] ? 'És kinyílt egy új sziget!' : ''}`); on('#o', () => ISL[S.belt] ? world() : belts());
 }
 
 // ---------- szülői oldal ----------
@@ -438,8 +649,8 @@ const acc = pre => { let n = 0, ok = 0; for (const q in S.stats) if (pre(q)) { n
 function skills() {
   const sp = l => { const g = l.filter(x => x[1] !== null && x[1] >= .75).map(x => x[0]), b = l.filter(x => x[1] !== null && x[1] < .75).map(x => x[0]); return [g, b]; };
   const let_ = [...new Set(Object.keys(S.stats).filter(q => /^[lu]/.test(q) && S.stats[q].n).map(q => q.slice(1)))].map(l => [l, acc(q => q === 'l' + l || q === 'u' + l)]);
-  const wd = [['szókirakás', acc(q => q[0] === 'w')], ['hiányzó betű', acc(q => q[0] === 'm')]];
-  return [['Írás', sp([...let_, ...wd])], ['Matek', sp([['összeadás', acc(q => q[0] === '+')], ['kivonás', acc(q => q[0] === '-')], ['pótlás', acc(q => q[0] === '?')]])], ['Logika', sp([['ösvények', acc(q => q === 'path')], ['sorozatok', acc(q => q[0] === 's' || q[0] === 'n')], ['kakukktojás', acc(q => q[0] === 'o')]])]];
+  const wd = [['szókirakás', acc(q => q[0] === 'w')], ['hiányzó betű', acc(q => q[0] === 'm')], ['olvasás', acc(q => q[0] === 'r' || q[0] === 'q')], ['tollbamondás', acc(q => q[0] === 'd')]];
+  return [['Írás', sp([...let_, ...wd])], ['Matek', sp([['összeadás', acc(q => q[0] === '+')], ['kivonás', acc(q => q[0] === '-')], ['pótlás', acc(q => q[0] === '?')], ['három szám', acc(q => q[0] === '=')], ['kisebb-nagyobb', acc(q => q[0] === '<')], ['számszomszédok', acc(q => q[0] === 'b')]])], ['Logika', sp([['ösvények', acc(q => q === 'path')], ['sorozatok', acc(q => q[0] === 's' || q[0] === 'n')], ['kakukktojás', acc(q => q[0] === 'o')], ['sudoku', acc(q => q === '#sudoku')], ['memória', acc(q => q === '#memo')]])]];
 }
 const opt = { child: false, bg: '#eef0f8' };
 function parent() {
@@ -451,18 +662,18 @@ function parent() {
   <button class="card row" id="ta" style="background:linear-gradient(#ffd95e,#fbbd1f);text-align:left"><span style="line-height:1.25"><strong style="display:block;font-size:20px;font-weight:800">Mit tanultunk?</strong><span style="font-size:16px;font-weight:600">${S.set.length} betű, számok 0–${S.max}-ig</span></span><span style="width:44px;height:44px;border-radius:16px;background:#171a45;display:grid;place-items:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="#fff" stroke-width="3.6" stroke-linecap="round"><path d="M10 2v16M2 10h16"/></svg></span></button>
   ${S.pending.length ? `<section class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:19px">Elfogadásra vár</h2>${S.pending.map((p, i) => `<div class="row" style="font-size:16px;font-weight:600;line-height:1.25"><span>${esc(p.t)}</span><span style="display:flex;gap:6px;flex:none"><button class="pm" data-no="${i}" aria-label="Elutasítom">✕</button><button class="btn g s" data-ok="${i}" style="height:44px">Elfogadom</button></span></div>`).join('')}</section>` : ''}
   <section class="card">${skills().map(([n, [g, b]], i) => `<div style="display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;font-size:15px;line-height:1.35;${i ? 'border-top:1px solid #e3e5f0;margin-top:9px;padding-top:9px' : ''}"><strong style="font-weight:800;font-size:16px">${n}</strong><div>${g.length ? `<div><b>Jól megy:</b> ${g.join(', ')}</div>` : ''}${b.length ? `<div style="color:#a83206"><b>Gyakorolni:</b> ${b.join(', ')}</div>` : ''}${g.length || b.length ? '' : '<div style="color:#565c85">Még nem játszott vele.</div>'}</div></div>`).join('')}</section>
-  <section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="row"><h2 style="font-size:18px">Napi játékidő</h2><div class="row" style="font-size:18px;font-weight:800"><button class="pm" id="lm" aria-label="Kevesebb">−</button><span style="min-width:68px;text-align:center">${S.limit ? S.limit + ' perc' : 'nincs'}</span><button class="pm" id="lp" aria-label="Több">+</button></div></div>${S.limit ? `<div class="row"><span style="font-size:16px;font-weight:600">Ma még ${Math.max(0, Math.ceil(left() / 60))} perc van hátra</span><button class="btn w s" id="ex" style="height:44px">+10 perc ma</button></div>` : ''}${sw('vo', 'Felolvasás', S.voice)}${sw('so', 'Hangok', S.sound)}<label for="nm" style="font-size:17px;font-weight:700">Név</label><input id="nm" maxlength="14" value="${esc(S.name)}">${window.Android && window.Android.version ? `<div class="row"><span style="font-size:16px;font-weight:600">Verzió: ${esc(window.Android.version())}</span><button class="btn w s" id="up" style="height:44px">Frissítés keresése</button></div>` : ''}</section></main>`, Object.assign({ back: home }, opt));
+  <section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="row"><h2 style="font-size:18px">Napi játékidő</h2><div class="row" style="font-size:18px;font-weight:800"><button class="pm" id="lm" aria-label="Kevesebb">−</button><span style="min-width:68px;text-align:center">${S.limit ? S.limit + ' perc' : 'nincs'}</span><button class="pm" id="lp" aria-label="Több">+</button></div></div>${S.limit ? `<div class="row"><span style="font-size:16px;font-weight:600">Ma még ${Math.max(0, Math.ceil(left() / 60))} perc van hátra</span><button class="btn w s" id="ex" style="height:44px">+10 perc ma</button></div>` : ''}${sw('vo', 'Felolvasás', S.voice)}${sw('so', 'Hangok', S.sound)}<label for="nm" style="font-size:17px;font-weight:700">Név</label><input id="nm" maxlength="14" value="${esc(S.name)}"><label for="dn" style="font-size:17px;font-weight:700">A sárkány neve</label><input id="dn" maxlength="14" value="${esc(S.drg.name)}">${window.Android && window.Android.version ? `<div class="row"><span style="font-size:16px;font-weight:600">Verzió: ${esc(window.Android.version())}</span><button class="btn w s" id="up" style="height:44px">Frissítés keresése</button></div>` : ''}</section></main>`, Object.assign({ back: home }, opt));
   const re = () => { const y = $('.scroll').scrollTop; save(); parent(); $('.scroll').scrollTop = y; }, lim = d => { const i = LIMITS.indexOf(S.limit) + d; if (LIMITS[i] === undefined) return; S.limit = LIMITS[i]; re(); };
   on('#ta', learned); on('#lm', () => lim(-1)); on('#lp', () => lim(1)); on('#ex', () => { today().extra += 10 + Math.max(0, Math.ceil(-left() / 60)); re(); }); on('#vo', () => { S.voice = !S.voice; re(); }); on('#so', () => { S.sound = !S.sound; re(); });
   on('[data-ok]', e => { S.pending.splice(+e.dataset.ok, 1); S.inv.gold++; snd.win(); re(); }); on('[data-no]', e => { S.pending.splice(+e.dataset.no, 1); re(); });
-  $('#nm').onchange = e => { const v = e.target.value.trim(); if (v) { S.name = v; re(); } }; on('#up', () => window.Android.checkUpdate());
+  $('#nm').onchange = e => { const v = e.target.value.trim(); if (v) { S.name = v; re(); } }; $('#dn').onchange = e => { const v = e.target.value.trim(); if (v) { S.drg.name = v; re(); } }; on('#up', () => window.Android.checkUpdate());
 }
 let lastL = '';
 function learned() {
   const ws = wordsFor(S.set).sort((a, b) => splitWord(b).includes(lastL) - splitWord(a).includes(lastL)), m = S.max;
   screen(`<div class="hero"></div>${top('Mit tanultunk?', { mute: 1 })}<main class="scroll"><section class="card" style="padding:14px 12px"><div class="row" style="padding:0 4px 8px"><h2 style="font-size:20px">Betűk</h2><span style="font-size:16px;font-weight:700">${S.set.length} megvan</span></div><div class="abc">${ABC.map(l => `<button data-l="${l}" aria-pressed="${S.set.includes(l)}">${l}</button>`).join('')}</div></section>
   <section class="card row" style="padding:10px 16px"><h2 style="font-size:20px">Számok</h2><div class="row" style="font-size:19px;font-weight:800"><button class="pm" id="nm" aria-label="Kevesebb szám">−</button><span style="min-width:62px;text-align:center">0–${m}</span><button class="pm" id="np" aria-label="Több szám">+</button></div></section>
-  <section class="card"><h2 style="font-size:18px;margin-bottom:8px">Ilyen feladatok jönnek</h2><div style="display:flex;flex-wrap:wrap;gap:7px">${ws.slice(0, 6).map(w => `<span class="w">${w}</span>`).join('')}<span class="w" style="background:#cdeff6">${Math.round(m * .6)} + ${Math.floor(m * .3)} = ?</span><span class="w" style="background:#cdeff6">${m - 3} + ? = ${m}</span></div><p style="font-size:15px;font-weight:600;color:#565c85;margin-top:10px">${ws.length} szó és ${(m + 1) * (m + 2) / 2 * 3} számfeladat</p></section><button class="btn g" id="ok">Kész</button></main>`, Object.assign({ back: parent }, opt));
+  <section class="card"><h2 style="font-size:18px;margin-bottom:8px">Ilyen feladatok jönnek</h2><div style="display:flex;flex-wrap:wrap;gap:7px">${ws.slice(0, 6).map(w => `<span class="w">${w}</span>`).join('')}<span class="w" style="background:#cdeff6">${Math.round(m * .6)} + ${Math.floor(m * .3)} = ?</span><span class="w" style="background:#cdeff6">${m - 3} + ? = ${m}</span></div><p style="font-size:15px;font-weight:600;color:#565c85;margin-top:10px">${picWords().length} olvasós kép, ${ws.length} szó és ${mathPool().length + cmpPool().length + nbPool().length} számfeladat</p></section><button class="btn g" id="ok">Kész</button></main>`, Object.assign({ back: parent }, opt));
   const re = () => { const y = $('.scroll').scrollTop; save(); learned(); $('.scroll').scrollTop = y; };
   on('[data-l]', e => { const l = e.dataset.l; if (S.set.includes(l)) { S.set = S.set.filter(x => x !== l); lastL = ''; } else { S.set.push(l); lastL = l; } re(); });
   const num = d => { const i = MAXES.indexOf(S.max) + d; if (MAXES[i]) { S.max = MAXES[i]; re(); } }; on('#nm', () => num(-1)); on('#np', () => num(1)); on('#ok', parent);
@@ -472,5 +683,5 @@ function learned() {
 function fit() { const w = innerWidth, h = innerHeight; k = Math.min(w / W, h / 775); H = h / k; app.style.height = H + 'px'; app.style.transform = `scale(${k})`; app.style.left = (w - W * k) / 2 + 'px'; }
 addEventListener('resize', fit); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 fit(); if (S.name) home(); else hello();
-window.__t = { S: () => S, mission, builder, belts, exam, real, parent, learned, home, level, tasks, mathPool, seqPool, oddPool, run1: (kind, t) => { M = { area: 'matek', title: { trace: 'Titkos tekercs', build: 'Titkos tekercs', miss: 'Titkos tekercs', math: 'Kockabánya' }[kind] || 'Nindzsa-ösvény', list: [Object.assign({ kind }, t), 1, 1, 1, 1], i: 0 }; run(); }, reward: () => { M = { area: 'matek' }; finish(); }, passed, sleep };
+window.__t = { S: () => S, world, dragon, figures, figure, figReady, shop, readPool, cmpPool, nbPool, dictPool, judge, likeness, template, sudokuGen, picWords, PICT, letterStrokes, exam, mission, builder, belts, exam, real, parent, learned, home, level, tasks, mathPool, seqPool, oddPool, run1: (kind, t) => { M = { area: 'matek', title: { trace: 'Titkos tekercs', build: 'Titkos tekercs', miss: 'Titkos tekercs', math: 'Kockabánya' }[kind] || 'Nindzsa-ösvény', list: [Object.assign({ kind }, t), 1, 1, 1, 1], i: 0 }; run(); }, reward: () => { M = { area: 'matek' }; finish(); }, passed, sleep };
 }

@@ -1,0 +1,1 @@
+const PICS = ["alma", "málna", "lakat", "zokni", "olló", "toll", "tál", "elem", "makk", "kanna", "sál", "malom", "iskola", "tó", "ház", "hal", "gomba", "kocka", "torta", "csillag", "labda", "kulcs", "hold", "nap", "virág", "fa", "szív", "répa", "sajt", "esernyő", "telefon", "medve", "béka", "csiga", "zászló", "lámpa", "híd", "szék", "asztal"];
