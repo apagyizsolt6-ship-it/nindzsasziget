@@ -1,7 +1,3 @@
-A Nindzsasziget első változata!
+Nincs többé napi időkorlát!
 
-- Titkos tekercs: írott betűk, szókirakás, hiányzó betű
-- Kockabánya: összeadás, kivonás, pótlás
-- Nindzsa-ösvény: útvonaltervezés, sorozatok, kakukktojás
-- Szigetépítő, övek, vizsga és igazi építős küldetések
-- Szülői oldal: új betűk és számok, napi játékidő, haladás
+- Addig lehet játszani, ameddig jólesik; a szülői oldalon bármikor visszakapcsolható

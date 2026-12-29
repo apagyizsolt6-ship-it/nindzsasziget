@@ -10,9 +10,9 @@ const REAL = ['Építs tornyot 10 kockából, két színnel!', 'Építs hidat, a
 
 // ---------- mentés ----------
 const KEY = 'nindzsasziget';
-const fresh = () => ({ v: 1, name: '', set: 'a i í m l o ó e t z n s k á'.split(' '), max: 10, limit: 15, sound: true, voice: true, days: {}, missions: 0, belt: 0, inv: { teal: 4, orange: 4, yellow: 4, violet: 2, green: 2, stone: 4, gold: 0 }, build: {}, stats: {}, pending: [], real: 0, level: 0 });
+const fresh = () => ({ v: 2, name: '', set: 'a i í m l o ó e t z n s k á'.split(' '), max: 10, limit: 0, sound: true, voice: true, days: {}, missions: 0, belt: 0, inv: { teal: 4, orange: 4, yellow: 4, violet: 2, green: 2, stone: 4, gold: 0 }, build: {}, stats: {}, pending: [], real: 0, level: 0 });
 let S = fresh();
-try { const t = localStorage.getItem(KEY); if (t) S = Object.assign(S, JSON.parse(t)); } catch (e) { /* nincs tárhely: csak erre a játékra emlékszik */ }
+try { const t = localStorage.getItem(KEY); if (t) { S = Object.assign(S, JSON.parse(t)); if (S.v < 2) { S.v = 2; S.limit = 0; } } } catch (e) { /* nincs tárhely: csak erre a játékra emlékszik */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ugyanaz */ } };
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const today = () => { const q = dayKey(); return S.days[q] || (S.days[q] = { sec: 0, extra: 0, done: {} }); };
