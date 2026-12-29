@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nindzsasziget</string>
+    <color name="hatter">#141A4A</color>
+    <color name="ikon">#FFB627</color>
+    <style name="Theme.Nindzsasziget" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/hatter</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="27" xmlns:tools="http://schemas.android.com/tools">shortEdges</item>
+    </style>
+</resources>
